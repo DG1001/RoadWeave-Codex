@@ -3,6 +3,8 @@ from flask import Blueprint, request, current_app
 from werkzeug.utils import secure_filename
 from ..extensions import db
 from ..models import Traveler, Entry
+from .. import tasks
+from ..ai import caption_photo_for_entry, transcribe_audio_for_entry
 
 
 traveler_bp = Blueprint("traveler", __name__)
@@ -65,6 +67,12 @@ def create_entry(token: str):
     db.session.add(entry)
     db.session.commit()
 
+    # Background AI processing for media
+    if content_type == "photo":
+        tasks.submit(caption_photo_for_entry, entry.id)
+    elif content_type == "audio":
+        tasks.submit(transcribe_audio_for_entry, entry.id)
+
     return {
         "id": entry.id,
         "content_type": entry.content_type,
@@ -73,4 +81,3 @@ def create_entry(token: str):
         "longitude": entry.longitude,
         "timestamp": entry.timestamp.isoformat(),
     }, 201
-

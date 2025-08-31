@@ -7,6 +7,7 @@ from .routes.traveler import traveler_bp
 from .routes.public import public_bp
 from dotenv import load_dotenv
 from flask_migrate import Migrate
+from . import tasks
 
 
 def create_app(config_class: type = Config) -> Flask:
@@ -18,6 +19,7 @@ def create_app(config_class: type = Config) -> Flask:
     db.init_app(app)
     jwt.init_app(app)
     Migrate(app, db)
+    tasks.init_app(app)
 
     # Blueprints
     app.register_blueprint(admin_bp, url_prefix="/api/admin")

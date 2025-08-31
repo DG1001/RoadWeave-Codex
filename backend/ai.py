@@ -3,6 +3,8 @@ from datetime import date
 from flask import current_app
 from .extensions import db
 from .models import Trip, Entry, TripContent
+import json
+import mimetypes
 
 def _try_import_gemini():
     try:
@@ -98,6 +100,11 @@ def start_regeneration(trip_id: int) -> None:
 
 
 # Optional helpers for future use
+def _detect_mime(path: str, default: str) -> str:
+    mt, _ = mimetypes.guess_type(path)
+    return mt or default
+
+
 def analyze_photo(path: str) -> str | None:
     """Analyze a photo and return a short caption (via Gemini if configured)."""
     genai = _try_import_gemini()
@@ -109,7 +116,7 @@ def analyze_photo(path: str) -> str | None:
         genai.configure(api_key=api_key)
         model = genai.GenerativeModel(model_name)
         with open(path, "rb") as f:
-            img = {"mime_type": "image/jpeg", "data": f.read()}
+            img = {"mime_type": _detect_mime(path, "image/jpeg"), "data": f.read()}
         prompt = "Provide a concise, vivid caption (<=25 words) for this travel photo."
         resp = model.generate_content([prompt, img])
         return getattr(resp, "text", None)
@@ -119,6 +126,60 @@ def analyze_photo(path: str) -> str | None:
 
 
 def transcribe_audio(path: str) -> str | None:
-    """Transcribe an audio file to text caption (if model supports)."""
-    # Many Gemini models do not do direct speech-to-text via SDK; keep as placeholder.
-    return None
+    """Transcribe an audio file to text (if model supports)."""
+    genai = _try_import_gemini()
+    api_key = current_app.config.get("GEMINI_API_KEY")
+    model_name = current_app.config.get("GEMINI_MODEL", "gemini-2.5-flash-lite")
+    if not (genai and api_key):
+        return None
+    try:
+        genai.configure(api_key=api_key)
+        model = genai.GenerativeModel(model_name)
+        with open(path, "rb") as f:
+            audio = {"mime_type": _detect_mime(path, "audio/webm"), "data": f.read()}
+        prompt = "Transcribe the following audio. Return just the transcript text."
+        resp = model.generate_content([prompt, audio])
+        return getattr(resp, "text", None)
+    except Exception as exc:
+        current_app.logger.exception("Audio transcription failed: %s", exc)
+        return None
+
+
+def caption_photo_for_entry(entry_id: int) -> None:
+    e = Entry.query.get(entry_id)
+    if not e or e.content_type != "photo" or not e.content:
+        return
+    caption = analyze_photo(e.content)
+    if not caption:
+        return
+    piece = TripContent(
+        trip_id=e.trip_id,
+        generated_content=caption,
+        latitude=e.latitude,
+        longitude=e.longitude,
+        original_text="Photo caption",
+        entry_ids=json.dumps([e.id]),
+        content_date=e.timestamp.date(),
+    )
+    db.session.add(piece)
+    db.session.commit()
+
+
+def transcribe_audio_for_entry(entry_id: int) -> None:
+    e = Entry.query.get(entry_id)
+    if not e or e.content_type != "audio" or not e.content:
+        return
+    text = transcribe_audio(e.content)
+    if not text:
+        return
+    piece = TripContent(
+        trip_id=e.trip_id,
+        generated_content=text,
+        latitude=e.latitude,
+        longitude=e.longitude,
+        original_text="Audio transcription",
+        entry_ids=json.dumps([e.id]),
+        content_date=e.timestamp.date(),
+    )
+    db.session.add(piece)
+    db.session.commit()

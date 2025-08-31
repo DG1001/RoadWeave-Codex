@@ -35,6 +35,15 @@ A minimal, end‑to‑end starter for a collaborative travel blogging app. It in
 - Visit `/admin/login` (frontend). Sign in with backend creds from `.env`.
 - Manage trips, travelers, visibility, reactions, language. Edit entry coordinates and toggle disabled status.
 
+## App URLs
+- Public blog: visit `/p/:publicToken` in the frontend (e.g., `http://localhost:5173/p/PUBlIC_TOKEN`).
+- Traveler capture: visit `/t/:travelerToken` to submit text/photo/audio for a trip.
+- Admin: `/admin` after login, or `/admin/login` to sign in.
+
+### Getting Tokens
+- Public token: shown in the Admin Dashboard after you create a trip (`Public: true • Token: ...`). If public is disabled, enable it to generate one.
+- Traveler token: add a traveler in the Admin Dashboard; the generated token is listed under the trip’s Travelers.
+
 ## Notes
 - DB defaults to SQLite in the repo directory; use `DATABASE_URL` to change.
 - CORS is enabled for local dev.

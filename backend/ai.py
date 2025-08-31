@@ -151,12 +151,12 @@ def caption_photo_for_entry(entry_id: int) -> None:
     e = Entry.query.get(entry_id)
     if not e or e.content_type != "photo" or not e.content:
         return
-    caption = analyze_photo(e.content)
-    if not caption:
-        return
+    caption = analyze_photo(e.content) or "Photo"
+    img_url = f"/api/uploads/{e.filename}" if e.filename else None
+    body = f"![{caption}]({img_url})\n\n{caption}" if img_url else caption
     piece = TripContent(
         trip_id=e.trip_id,
-        generated_content=caption,
+        generated_content=body,
         latitude=e.latitude,
         longitude=e.longitude,
         original_text="Photo caption",
@@ -171,12 +171,12 @@ def transcribe_audio_for_entry(entry_id: int) -> None:
     e = Entry.query.get(entry_id)
     if not e or e.content_type != "audio" or not e.content:
         return
-    text = transcribe_audio(e.content)
-    if not text:
-        return
+    text = transcribe_audio(e.content) or "Audio recording"
+    audio_url = f"/api/uploads/{e.filename}" if e.filename else None
+    body = f"[Listen to recording]({audio_url})\n\n{text}" if audio_url else text
     piece = TripContent(
         trip_id=e.trip_id,
-        generated_content=text,
+        generated_content=body,
         latitude=e.latitude,
         longitude=e.longitude,
         original_text="Audio transcription",

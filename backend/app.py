@@ -8,6 +8,7 @@ from .routes.public import public_bp
 from dotenv import load_dotenv
 from flask_migrate import Migrate
 from . import tasks
+from flask import send_from_directory
 
 
 def create_app(config_class: type = Config) -> Flask:
@@ -38,6 +39,11 @@ def create_app(config_class: type = Config) -> Flask:
     @app.errorhandler(413)
     def too_large(_e):
         return {"error": "File too large. Increase MAX_UPLOAD_MB or reduce file size."}, 413
+
+    @app.get("/api/uploads/<path:filename>")
+    def serve_upload(filename: str):
+        upload_dir = app.config["UPLOAD_FOLDER"]
+        return send_from_directory(upload_dir, filename, as_attachment=False)
 
     @app.before_request
     def _support_alt_auth_header():

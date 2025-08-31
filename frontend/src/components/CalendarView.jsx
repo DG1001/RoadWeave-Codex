@@ -52,6 +52,7 @@ export default function CalendarView({ calendarData = {}, selectedDate, onDateSe
             const key = now.toISOString().slice(0,10)
             onDateSelect && onDateSelect(key)
           }}>Today</button>
+          <button onClick={() => onDateSelect && onDateSelect(null)} style={{ background:'#374151' }}>Clear</button>
         </div>
       </div>
       <div className='cal-grid'>

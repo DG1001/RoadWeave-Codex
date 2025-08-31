@@ -2,7 +2,7 @@ import os
 from flask import Blueprint, request, current_app
 from werkzeug.utils import secure_filename
 from ..extensions import db
-from ..models import Traveler, Entry
+from ..models import Traveler, Entry, TripContent
 from .. import tasks
 from ..ai import caption_photo_for_entry, transcribe_audio_for_entry
 from ..images import process_image
@@ -85,6 +85,19 @@ def create_entry(token: str):
         tasks.submit(caption_photo_for_entry, entry.id)
     elif content_type == "audio":
         tasks.submit(transcribe_audio_for_entry, entry.id)
+    elif content_type == "text":
+        # Immediately reflect text entries as blog pieces
+        piece = TripContent(
+            trip_id=entry.trip_id,
+            generated_content=entry.content or "",
+            latitude=entry.latitude,
+            longitude=entry.longitude,
+            original_text=entry.content or "",
+            entry_ids=f"[{entry.id}]",
+            content_date=entry.timestamp.date(),
+        )
+        db.session.add(piece)
+        db.session.commit()
 
     return {
         "id": entry.id,

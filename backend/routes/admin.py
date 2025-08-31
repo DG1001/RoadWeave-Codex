@@ -4,7 +4,8 @@ from sqlalchemy.exc import IntegrityError
 from ..extensions import db
 from ..models import Trip, Traveler, Entry, TripContent, PostReaction
 from ..utils import generate_token
-from ..ai import start_regeneration
+from ..ai import start_regeneration, rebuild_content_for_trip
+from .. import tasks
 
 
 admin_bp = Blueprint("admin", __name__)
@@ -135,8 +136,22 @@ def delete_trip(trip_id: int):
 @jwt_required()
 def regenerate_blog(trip_id: int):
     Trip.query.get_or_404(trip_id)
-    start_regeneration(trip_id)
-    return {"message": "Blog regeneration started", "trip_id": trip_id}
+    data = request.get_json(force=False, silent=True) or {}
+    replace = data.get("replace", True)
+    background = data.get("background", True)
+
+    if replace:
+        # Wipe and rebuild per-entry content pieces
+        if background:
+            tasks.submit(rebuild_content_for_trip, trip_id)
+            return {"message": "Blog recreation started", "trip_id": trip_id}
+        else:
+            count = rebuild_content_for_trip(trip_id)
+            return {"message": "Blog recreated", "trip_id": trip_id, "pieces_created": count}
+    else:
+        # Append a high-level summary piece only
+        start_regeneration(trip_id)
+        return {"message": "Blog regeneration started", "trip_id": trip_id}
 
 
 @admin_bp.post("/trips/<int:trip_id>/migrate-content")

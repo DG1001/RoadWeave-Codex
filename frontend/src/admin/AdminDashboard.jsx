@@ -104,6 +104,30 @@ export default function AdminDashboard() {
     }
   }
 
+  const recreateBlog = async (tripId, background = true) => {
+    try {
+      const r = await api.post(`/admin/trips/${tripId}/regenerate-blog`, { replace: true, background })
+      if (background) {
+        notify({ type: 'info', message: 'Recreation started in background' })
+      } else {
+        const n = r.data?.pieces_created ?? 0
+        notify({ type: 'success', message: `Recreated ${n} piece(s)` })
+        load()
+      }
+    } catch (e) {
+      notify({ type: 'error', message: e?.response?.data?.error || 'Failed to recreate' })
+    }
+  }
+
+  const appendSummary = async (tripId) => {
+    try {
+      await api.post(`/admin/trips/${tripId}/regenerate-blog`, { replace: false })
+      notify({ type: 'info', message: 'Summary generation started' })
+    } catch (e) {
+      notify({ type: 'error', message: e?.response?.data?.error || 'Failed to start summary' })
+    }
+  }
+
   const deleteTrip = async (tripId, name) => {
     setDeleteState({ open: true, tripId, name })
   }
@@ -161,7 +185,9 @@ export default function AdminDashboard() {
               <button onClick={() => setLang(trip.id)}>Language</button>
               <button onClick={() => togglePublic(trip)}>{trip.public_enabled ? 'Disable Public' : 'Enable Public'}</button>
               <button onClick={() => toggleReactions(trip)}>{trip.reactions_enabled ? 'Disable Reactions' : 'Enable Reactions'}</button>
-              <button onClick={() => regenerateBlog(trip.id)}>Regenerate Blog</button>
+              <button onClick={() => recreateBlog(trip.id, true)} title="Wipe and rebuild from entries (background)">Recreate (bg)</button>
+              <button onClick={() => recreateBlog(trip.id, false)} title="Wipe and rebuild from entries (foreground)">Recreate (fg)</button>
+              <button onClick={() => appendSummary(trip.id)} title="Append a single AI summary piece">Append summary</button>
               <button onClick={() => migrateContent(trip.id)}>Migrate Content</button>
               <button onClick={() => addTraveler(trip.id)}>Add Traveler</button>
               <button onClick={() => deleteTrip(trip.id, trip.name)} style={{ background: '#dc2626' }}>Delete</button>

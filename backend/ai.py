@@ -2,7 +2,8 @@ from threading import Thread
 from datetime import date
 from flask import current_app
 from .extensions import db
-from .models import Trip, Entry, TripContent
+from .models import Trip, Entry, TripContent, PostReaction
+import os
 import json
 import mimetypes
 
@@ -199,3 +200,66 @@ def transcribe_audio_for_entry(entry_id: int) -> None:
     )
     db.session.add(piece)
     db.session.commit()
+
+
+def rebuild_content_for_trip(trip_id: int, use_ai: bool = True) -> int:
+    """Wipe existing content pieces for a trip and rebuild from entries.
+    Skips entries marked disabled. Returns number of pieces created.
+    """
+    trip = Trip.query.get(trip_id)
+    if not trip:
+        return 0
+
+    # Delete existing pieces and reactions
+    PostReaction.query.filter_by(trip_id=trip_id).delete(synchronize_session=False)
+    TripContent.query.filter_by(trip_id=trip_id).delete(synchronize_session=False)
+    db.session.commit()
+
+    pieces_created = 0
+    for e in (
+        Entry.query.filter_by(trip_id=trip_id, disabled=False).order_by(Entry.timestamp.asc()).all()
+    ):
+        body = None
+        if e.content_type == "text":
+            body = e.content or ""
+        elif e.content_type == "photo" and e.content:
+            caption = analyze_photo(e.content) if use_ai else None
+            caption = caption or "Photo"
+            img_url = f"/api/uploads/{e.filename}" if e.filename else None
+            thumb_url = None
+            try:
+                thumbs_subdir = current_app.config.get("THUMBNAILS_SUBDIR", "thumbnails")
+                if e.filename:
+                    base = os.path.splitext(e.filename)[0] + ".jpg"
+                    thumb_url = f"/api/uploads/{thumbs_subdir}/{base}"
+            except Exception:
+                thumb_url = None
+            if img_url and thumb_url:
+                body = f"[![{caption}]({thumb_url})]({img_url})\n\n{caption}"
+            elif img_url:
+                body = f"![{caption}]({img_url})\n\n{caption}"
+            else:
+                body = caption
+        elif e.content_type == "audio" and e.content:
+            text = transcribe_audio(e.content) if use_ai else None
+            text = text or "Audio recording"
+            audio_url = f"/api/uploads/{e.filename}" if e.filename else None
+            body = f"[Listen to recording]({audio_url})\n\n{text}" if audio_url else text
+
+        if body is None:
+            continue
+
+        piece = TripContent(
+            trip_id=trip_id,
+            generated_content=body,
+            latitude=e.latitude,
+            longitude=e.longitude,
+            original_text=(e.content if e.content_type == "text" else None),
+            entry_ids=json.dumps([e.id]),
+            content_date=e.timestamp.date(),
+        )
+        db.session.add(piece)
+        pieces_created += 1
+
+    db.session.commit()
+    return pieces_created

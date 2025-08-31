@@ -20,7 +20,8 @@ A minimal, end‑to‑end starter for a collaborative travel blogging app. It in
 ## Frontend
 - Configure API base URL: create `frontend/.env` with `VITE_API_BASE_URL=http://localhost:5000/api`.
 - Install deps: `cd frontend && npm install`
-- Dev server: `npm run dev` (http://localhost:5173)
+- Dev server: `npm run dev` (listens on 0.0.0.0:5173)
+- Dev proxy: Vite proxies `/api` → `http://localhost:5000`, so the frontend can call `/api/...` without absolute URLs. No `.env` is required for dev.
 
 ## Quick API Glance
 - Admin login: `POST /api/admin/login` → `{ token }`
@@ -39,3 +40,7 @@ A minimal, end‑to‑end starter for a collaborative travel blogging app. It in
 - CORS is enabled for local dev.
 - AI: set `GEMINI_API_KEY` and (optional) `GEMINI_MODEL` (default `gemini-2.5-flash-lite`). The service uses the latest `google-generativeai` (>=0.7.0). If the model isn’t available, the API falls back to a local summary.
 - Formatting/linting are not enforced; see `AGENTS.md` for conventions.
+
+### Production
+- Keep frontend default base URL as `/api` when serving both apps behind the same domain/path.
+- If the API is on a different origin, set `VITE_API_BASE_URL` to the full API URL before building (`npm run build`).

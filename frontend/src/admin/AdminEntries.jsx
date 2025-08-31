@@ -15,10 +15,12 @@ export default function AdminEntries() {
   const [entries, setEntries] = useState([])
   const [trip, setTrip] = useState(null)
   const [picker, setPicker] = useState({ open: false, entryId: null, lat: 0, lng: 0 })
+  const [bulkPicker, setBulkPicker] = useState({ open: false, lat: 0, lng: 0 })
   const [types, setTypes] = useState({ text: true, photo: true, audio: true })
   const [status, setStatus] = useState('all') // all | enabled | disabled
   const [withLocation, setWithLocation] = useState(false)
   const [q, setQ] = useState('')
+  const [selected, setSelected] = useState(() => new Set())
 
   const load = async () => {
     setLoading(true)
@@ -88,6 +90,19 @@ export default function AdminEntries() {
 
   const renderRows = useMemo(() => filtered.map(e => (
     <tr key={e.id}>
+      <td>
+        <input
+          type='checkbox'
+          checked={selected.has(e.id)}
+          onChange={(ev) => {
+            setSelected(prev => {
+              const next = new Set(prev)
+              if (ev.target.checked) next.add(e.id); else next.delete(e.id)
+              return next
+            })
+          }}
+        />
+      </td>
       <td>#{e.id}</td>
       <td>{e.content_type}</td>
       <td className='muted'>{new Date(e.timestamp).toLocaleString()}</td>
@@ -126,6 +141,52 @@ export default function AdminEntries() {
       map.fitBounds(bounds, { padding: [20, 20] })
     }, [pts, map])
     return null
+  }
+
+  const allFilteredSelected = filtered.length > 0 && filtered.every(e => selected.has(e.id))
+  const toggleSelectAllFiltered = () => {
+    setSelected(prev => {
+      const next = new Set(prev)
+      if (allFilteredSelected) {
+        filtered.forEach(e => next.delete(e.id))
+      } else {
+        filtered.forEach(e => next.add(e.id))
+      }
+      return next
+    })
+  }
+
+  const clearSelection = () => setSelected(new Set())
+
+  const bulkSetDisabled = async (disabled) => {
+    if (selected.size === 0) return
+    const ids = Array.from(selected)
+    notify({ type: 'info', message: `Updating ${ids.length} entr${ids.length===1?'y':'ies'}…` })
+    const results = await Promise.allSettled(ids.map(id => api.put(`/admin/entries/${id}/disabled`, { disabled })))
+    const ok = results.filter(r => r.status === 'fulfilled').length
+    const fail = results.length - ok
+    notify({ type: fail ? 'error' : 'success', message: `Updated ${ok} • Failed ${fail}` })
+    clearSelection(); load()
+  }
+
+  const openBulkPicker = () => {
+    // seed with average of current selected locations (if any)
+    const sel = entries.filter(e => selected.has(e.id) && typeof e.latitude === 'number' && typeof e.longitude === 'number')
+    const lat = sel.length ? sel.reduce((s,e)=>s+e.latitude,0)/sel.length : 0
+    const lng = sel.length ? sel.reduce((s,e)=>s+e.longitude,0)/sel.length : 0
+    setBulkPicker({ open: true, lat, lng })
+  }
+
+  const bulkSaveCoords = async ({ lat, lng }) => {
+    const ids = Array.from(selected)
+    setBulkPicker({ open: false, lat: 0, lng: 0 })
+    if (ids.length === 0) return
+    notify({ type: 'info', message: `Setting coords for ${ids.length} entr${ids.length===1?'y':'ies'}…` })
+    const results = await Promise.allSettled(ids.map(id => api.put(`/admin/entries/${id}/coordinates`, { latitude: lat, longitude: lng })))
+    const ok = results.filter(r => r.status === 'fulfilled').length
+    const fail = results.length - ok
+    notify({ type: fail ? 'error' : 'success', message: `Updated ${ok} • Failed ${fail}` })
+    clearSelection(); load()
   }
 
   return (
@@ -179,10 +240,23 @@ export default function AdminEntries() {
 
       {!loading && (
         <div className='card'>
+          <div className='row' style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className='row'>
+              <label><input type='checkbox' checked={allFilteredSelected} onChange={toggleSelectAllFiltered} /> Select all (filtered)</label>
+              <span className='muted'>Selected: {selected.size}</span>
+              {selected.size > 0 && <button onClick={clearSelection} style={{ background:'#374151' }}>Clear</button>}
+            </div>
+            <div className='row'>
+              <button disabled={selected.size===0} onClick={() => bulkSetDisabled(false)} style={{ background:'#10b981' }}>Enable</button>
+              <button disabled={selected.size===0} onClick={() => bulkSetDisabled(true)} style={{ background:'#6b7280' }}>Disable</button>
+              <button disabled={selected.size===0} onClick={openBulkPicker} style={{ background:'#f59e0b' }}>Set Location…</button>
+            </div>
+          </div>
           <div style={{ overflowX: 'auto' }}>
             <table className='table'>
               <thead>
                 <tr>
+                  <th></th>
                   <th>ID</th>
                   <th>Type</th>
                   <th>Time</th>
@@ -196,7 +270,7 @@ export default function AdminEntries() {
               <tbody>
                 {rows}
                 {entries.length === 0 && (
-                  <tr><td colSpan="8" className='muted'>No entries.</td></tr>
+                  <tr><td colSpan="9" className='muted'>No entries.</td></tr>
                 )}
               </tbody>
             </table>
@@ -209,6 +283,14 @@ export default function AdminEntries() {
           initialLocation={{ lat: picker.lat, lng: picker.lng }}
           onLocationSelect={saveCoords}
           onClose={() => setPicker({ open: false, entryId: null, lat: 0, lng: 0 })}
+        />
+      )}
+
+      {bulkPicker.open && (
+        <LocationPicker
+          initialLocation={{ lat: bulkPicker.lat, lng: bulkPicker.lng }}
+          onLocationSelect={bulkSaveCoords}
+          onClose={() => setBulkPicker({ open: false, lat: 0, lng: 0 })}
         />
       )}
     </div>

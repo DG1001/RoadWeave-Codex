@@ -50,6 +50,10 @@ A minimal, end‑to‑end starter for a collaborative travel blogging app. It in
 - AI: set `GEMINI_API_KEY` and (optional) `GEMINI_MODEL` (default `gemini-2.5-flash-lite`). The service uses the latest `google-generativeai` (>=0.7.0). If the model isn’t available, the API falls back to a local summary.
 - Formatting/linting are not enforced; see `AGENTS.md` for conventions.
 
+### Uploads
+- Configure `MAX_UPLOAD_MB` (default 64) in `.env` to set the maximum request size for uploads. Ensure your proxy allows bodies of at least that size.
+- Image uploads are recompressed server-side to optimized JPEG (max side 1920px, quality ~85) to reduce storage and bandwidth. Original EXIF is stripped for privacy.
+
 ### Production
 - Keep frontend default base URL as `/api` when serving both apps behind the same domain/path.
 - If the API is on a different origin, set `VITE_API_BASE_URL` to the full API URL before building (`npm run build`).

@@ -68,3 +68,4 @@ yarn-error.log*
 .venv/
 backend/instance/roadweave.db
 frontend/package-lock.json
+uploads/

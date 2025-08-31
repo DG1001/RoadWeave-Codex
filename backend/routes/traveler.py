@@ -5,6 +5,7 @@ from ..extensions import db
 from ..models import Traveler, Entry
 from .. import tasks
 from ..ai import caption_photo_for_entry, transcribe_audio_for_entry
+from ..images import process_image
 
 
 traveler_bp = Blueprint("traveler", __name__)
@@ -53,7 +54,15 @@ def create_entry(token: str):
         filename = secure_filename(f.filename)
         path = os.path.join(current_app.config["UPLOAD_FOLDER"], filename)
         f.save(path)
-        content = path
+        # Post-process images to reduce size
+        if content_type == "photo":
+            processed_path = process_image(path)
+            content = processed_path
+            # Update filename if extension changed
+            if os.path.basename(processed_path) != filename:
+                filename = os.path.basename(processed_path)
+        else:
+            content = path
 
     entry = Entry(
         trip_id=traveler.trip_id,

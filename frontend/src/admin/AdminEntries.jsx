@@ -69,10 +69,8 @@ export default function AdminEntries() {
     }
   }
 
-  const rows = useMemo(() => entries.map(e => (
-    
-  )), [entries])
-  
+  // rows are rendered from filtered set below
+
   const filtered = useMemo(() => {
     return entries.filter(e => {
       if (!types[e.content_type]) return false
@@ -268,7 +266,7 @@ export default function AdminEntries() {
                 </tr>
               </thead>
               <tbody>
-                {rows}
+                {renderRows}
                 {entries.length === 0 && (
                   <tr><td colSpan="9" className='muted'>No entries.</td></tr>
                 )}

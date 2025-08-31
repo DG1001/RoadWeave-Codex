@@ -55,7 +55,22 @@ A minimal, end‑to‑end starter for a collaborative travel blogging app. It in
 - Image uploads are recompressed server-side to optimized JPEG (max side 1920px, quality ~85) to reduce storage and bandwidth. Original EXIF is stripped for privacy.
 - Thumbnails are generated (max side ~480px) and used in the public feed for faster rendering; clicking the image opens the full-size asset.
 - Client-side: the traveler capture UI downsizes large images before upload (~1600px max side, JPEG quality ~0.82) to avoid 413 errors and speed up uploads.
- - A checkbox in the Traveler UI lets users upload the original image (skipping client-side compression). Server-side optimization still applies after upload.
+- A checkbox in the Traveler UI lets users upload the original image (skipping client-side compression). Server-side optimization still applies after upload.
+
+## Background
+- Built with the open-source XaresAICoder tooling and OpenAI Codex CLI: https://github.com/DG1001/XaresAICoder
+- This project is an experiment. The original app was developed using XaresAICoder and Claude Code (see https://github.com/DG1001/RoadWeave). We then consolidated the full specification into `plan.md` and re‑created the app with an LLM-driven workflow. After a handful of additional prompts, we arrived at a working implementation.
+
+## Differences vs. RoadWeave
+- Simpler background jobs: lightweight thread pool (no external queue). Easy to swap for RQ/Celery later.
+- AI integration: defaults to Gemini `gemini-2.5-flash-lite` via `google-generativeai` (>=0.7); falls back locally on failure.
+- Content pipeline: per‑entry TripContent is created automatically (text immediately; photo/audio via background caption/transcription) plus an optional summary piece. Recreate wipes and rebuilds from entries.
+- Media handling: server‑side image optimization + thumbnails, public serving at `/api/uploads/...` and `/api/uploads/thumbs/...`; client‑side downscaling toggle for traveler uploads.
+- Dev UX: Vite proxy for `/api`, health badge, and zero‑config local setup; binds `0.0.0.0` by default.
+- Admin UI: in‑repo React admin (login, trips, travelers, recreate/summary, entries manager with map, filters, and bulk ops). No separate admin app.
+- Schema/DB: SQLite by default; Flask‑Migrate included but optional. Fresh blogs only (no legacy migration needed).
+- Real‑time: polling/refresh pattern; no WebSocket layer.
+
 
 ### Production
 - Keep frontend default base URL as `/api` when serving both apps behind the same domain/path.

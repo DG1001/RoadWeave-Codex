@@ -35,6 +35,10 @@ def create_app(config_class: type = Config) -> Flask:
     def api_health():
         return {"status": "ok"}
 
+    @app.errorhandler(413)
+    def too_large(_e):
+        return {"error": "File too large. Increase MAX_UPLOAD_MB or reduce file size."}, 413
+
     @app.before_request
     def _support_alt_auth_header():
         # Allow X-Auth-Token: Bearer <token> as an alias for Authorization

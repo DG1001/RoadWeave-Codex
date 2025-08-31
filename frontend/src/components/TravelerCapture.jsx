@@ -25,30 +25,8 @@ export default function TravelerCapture() {
     const f = e.target.files?.[0]
     if (!f) return
     setFile(f)
-    // Try to parse EXIF GPS on images
-    if (f.type.startsWith('image/')) {
-      try {
-        const { default: EXIF } = await import('exif-js')
-        const buff = await f.arrayBuffer()
-        const blob = new Blob([buff])
-        EXIF.getData(blob, function () {
-          const lat = EXIF.getTag(this, 'GPSLatitude')
-          const latRef = EXIF.getTag(this, 'GPSLatitudeRef')
-          const lng = EXIF.getTag(this, 'GPSLongitude')
-          const lngRef = EXIF.getTag(this, 'GPSLongitudeRef')
-          const toDeg = (arr) => arr[0] + arr[1]/60 + arr[2]/3600
-          if (lat && lng) {
-            let la = toDeg(lat)
-            let ln = toDeg(lng)
-            if (latRef === 'S') la = -la
-            if (lngRef === 'W') ln = -ln
-            setCoords({ lat: la, lng: ln })
-          }
-        })
-      } catch (_) {
-        // ignore
-      }
-    }
+    // Skip EXIF parsing for now due to library instability under ESM bundlers.
+    // Coordinates will come from geolocation or can be edited by admin later.
   }
 
   const startRecording = async () => {
@@ -90,7 +68,8 @@ export default function TravelerCapture() {
       setStatus('Uploaded ✓')
       setText(''); setFile(null)
     } catch (e) {
-      setStatus(e?.response?.data?.error || 'Upload failed')
+      const msg = e?.response?.status === 413 ? 'File too large. Try a smaller image or contact admin.' : (e?.response?.data?.error || 'Upload failed')
+      setStatus(msg)
     }
   }
 
@@ -135,4 +114,3 @@ export default function TravelerCapture() {
     </div>
   )
 }
-

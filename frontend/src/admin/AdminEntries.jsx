@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom'
 import api from '../lib/api.js'
 import LocationPicker from '../components/LocationPicker.jsx'
 import { useToast } from '../components/ToastProvider.jsx'
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
+import L from 'leaflet'
 
 export default function AdminEntries() {
   const { tripId } = useParams()
@@ -13,6 +15,10 @@ export default function AdminEntries() {
   const [entries, setEntries] = useState([])
   const [trip, setTrip] = useState(null)
   const [picker, setPicker] = useState({ open: false, entryId: null, lat: 0, lng: 0 })
+  const [types, setTypes] = useState({ text: true, photo: true, audio: true })
+  const [status, setStatus] = useState('all') // all | enabled | disabled
+  const [withLocation, setWithLocation] = useState(false)
+  const [q, setQ] = useState('')
 
   const load = async () => {
     setLoading(true)
@@ -62,6 +68,25 @@ export default function AdminEntries() {
   }
 
   const rows = useMemo(() => entries.map(e => (
+    
+  )), [entries])
+  
+  const filtered = useMemo(() => {
+    return entries.filter(e => {
+      if (!types[e.content_type]) return false
+      if (status === 'enabled' && e.disabled) return false
+      if (status === 'disabled' && !e.disabled) return false
+      const hasLoc = typeof e.latitude === 'number' && typeof e.longitude === 'number'
+      if (withLocation && !hasLoc) return false
+      if (q) {
+        const s = `${e.traveler_name || ''} ${e.content || ''}`.toLowerCase()
+        if (!s.includes(q.toLowerCase())) return false
+      }
+      return true
+    })
+  }, [entries, types, status, withLocation, q])
+
+  const renderRows = useMemo(() => filtered.map(e => (
     <tr key={e.id}>
       <td>#{e.id}</td>
       <td>{e.content_type}</td>
@@ -78,7 +103,30 @@ export default function AdminEntries() {
         </button>
       </td>
     </tr>
-  )), [entries])
+  )), [filtered])
+
+  const points = useMemo(() => (
+    filtered
+      .filter(e => typeof e.latitude === 'number' && typeof e.longitude === 'number')
+      .map(e => [e.latitude, e.longitude])
+  ), [filtered])
+
+  const icon = useMemo(() => L.divIcon({
+    className: 'custom-marker',
+    html: '<div style="background-color:#f59e0b;width:18px;height:18px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,0.3);"></div>',
+    iconSize: [18, 18],
+    iconAnchor: [9, 9]
+  }), [])
+
+  function FitBounds({ pts }) {
+    const map = useMap()
+    useEffect(() => {
+      if (!pts || pts.length === 0) return
+      const bounds = L.latLngBounds(pts)
+      map.fitBounds(bounds, { padding: [20, 20] })
+    }, [pts, map])
+    return null
+  }
 
   return (
     <div className='container'>
@@ -89,6 +137,45 @@ export default function AdminEntries() {
 
       {loading && <p>Loading…</p>}
       {error && <p className='error'>{error}</p>}
+
+      <div className='card'>
+        <h3>Filters</h3>
+        <div className='row' style={{ flexWrap: 'wrap' }}>
+          <label><input type='checkbox' checked={types.text} onChange={e => setTypes(v => ({ ...v, text: e.target.checked }))} /> text</label>
+          <label><input type='checkbox' checked={types.photo} onChange={e => setTypes(v => ({ ...v, photo: e.target.checked }))} /> photo</label>
+          <label><input type='checkbox' checked={types.audio} onChange={e => setTypes(v => ({ ...v, audio: e.target.checked }))} /> audio</label>
+          <select value={status} onChange={e => setStatus(e.target.value)}>
+            <option value='all'>All</option>
+            <option value='enabled'>Enabled only</option>
+            <option value='disabled'>Disabled only</option>
+          </select>
+          <label><input type='checkbox' checked={withLocation} onChange={e => setWithLocation(e.target.checked)} /> With location</label>
+          <input placeholder='Search traveler/content' value={q} onChange={e => setQ(e.target.value)} />
+        </div>
+        <div className='muted'>Showing {filtered.length} of {entries.length} entries</div>
+      </div>
+
+      <div className='card'>
+        <h3>Map Preview</h3>
+        <div className='map-wrap'>
+          <MapContainer style={{ height: 280 }} center={[0,0]} zoom={2} scrollWheelZoom={false}>
+            <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+            {filtered.map(e => (
+              (typeof e.latitude === 'number' && typeof e.longitude === 'number') ? (
+                <Marker key={e.id} position={[e.latitude, e.longitude]} icon={icon}>
+                  <Popup>
+                    <div style={{maxWidth: 220}}>
+                      <strong>#{e.id}</strong> • {e.content_type}<br/>
+                      <span className='muted'>{new Date(e.timestamp).toLocaleString()}</span>
+                    </div>
+                  </Popup>
+                </Marker>
+              ) : null
+            ))}
+            <FitBounds pts={points} />
+          </MapContainer>
+        </div>
+      </div>
 
       {!loading && (
         <div className='card'>
@@ -127,4 +214,3 @@ export default function AdminEntries() {
     </div>
   )
 }
-

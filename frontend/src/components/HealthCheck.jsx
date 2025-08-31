@@ -8,7 +8,7 @@ export default function HealthCheck() {
   const ping = async () => {
     const t0 = performance.now()
     try {
-      const r = await api.get('/health', { timeout: 4000 })
+      const r = await api.get('health', { timeout: 4000 })
       const t1 = performance.now()
       if (r.status === 200 && r.data?.status === 'ok') {
         setOk(true)
@@ -39,4 +39,3 @@ export default function HealthCheck() {
     </div>
   )
 }
-

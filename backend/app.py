@@ -30,6 +30,11 @@ def create_app(config_class: type = Config) -> Flask:
     def health():
         return {"status": "ok"}
 
+    # Mirror health under /api for dev proxy convenience
+    @app.get("/api/health")
+    def api_health():
+        return {"status": "ok"}
+
     @app.before_request
     def _support_alt_auth_header():
         # Allow X-Auth-Token: Bearer <token> as an alias for Authorization

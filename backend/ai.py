@@ -89,12 +89,14 @@ def _generate_summary_from_entries(trip_id: int) -> int:
 
 
 def start_regeneration(trip_id: int) -> None:
+    app = current_app._get_current_object()
+
     def job():
         try:
-            with current_app.app_context():
+            with app.app_context():
                 _generate_summary_from_entries(trip_id)
         except Exception as exc:  # best effort stub
-            current_app.logger.exception("AI regeneration failed: %s", exc)
+            app.logger.exception("AI regeneration failed: %s", exc)
 
     Thread(target=job, daemon=True).start()
 

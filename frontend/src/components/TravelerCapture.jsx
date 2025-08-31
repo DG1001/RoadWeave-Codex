@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import api from '../lib/api.js'
+import { resizeImageFile } from '../lib/image.js'
 
 export default function TravelerCapture() {
   const { token } = useParams()
@@ -24,9 +25,15 @@ export default function TravelerCapture() {
   const onPickFile = async (e) => {
     const f = e.target.files?.[0]
     if (!f) return
-    setFile(f)
-    // Skip EXIF parsing for now due to library instability under ESM bundlers.
-    // Coordinates will come from geolocation or can be edited by admin later.
+    let chosen = f
+    try {
+      if (f.type.startsWith('image/')) {
+        setStatus('Optimizing image…')
+        chosen = await resizeImageFile(f, { maxSide: 1600, quality: 0.82 })
+      }
+    } catch (_) { /* ignore */ }
+    setFile(chosen)
+    setStatus('')
   }
 
   const startRecording = async () => {
@@ -60,7 +67,14 @@ export default function TravelerCapture() {
         if (!file) return setStatus('Select a file or record audio.')
         const form = new FormData()
         form.set('content_type', kind)
-        form.set('file', file)
+        let uploadFile = file
+        try {
+          if (file.type?.startsWith('image/')) {
+            setStatus('Optimizing image…')
+            uploadFile = await resizeImageFile(file, { maxSide: 1600, quality: 0.82 })
+          }
+        } catch (_) { /* ignore */ }
+        form.set('file', uploadFile)
         if (coords.lat != null) form.set('latitude', coords.lat)
         if (coords.lng != null) form.set('longitude', coords.lng)
         await api.post(`/traveler/${token}/entries`, form, { headers: { 'Content-Type': 'multipart/form-data' } })

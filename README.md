@@ -54,6 +54,7 @@ A minimal, end‑to‑end starter for a collaborative travel blogging app. It in
 - Configure `MAX_UPLOAD_MB` (default 64) in `.env` to set the maximum request size for uploads. Ensure your proxy allows bodies of at least that size.
 - Image uploads are recompressed server-side to optimized JPEG (max side 1920px, quality ~85) to reduce storage and bandwidth. Original EXIF is stripped for privacy.
 - Thumbnails are generated (max side ~480px) and used in the public feed for faster rendering; clicking the image opens the full-size asset.
+ - Client-side: the traveler capture UI downsizes large images before upload (~1600px max side, JPEG quality ~0.82) to avoid 413 errors and speed up uploads.
 
 ### Production
 - Keep frontend default base URL as `/api` when serving both apps behind the same domain/path.

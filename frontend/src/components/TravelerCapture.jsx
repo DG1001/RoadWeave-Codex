@@ -11,6 +11,7 @@ export default function TravelerCapture() {
   const [coords, setCoords] = useState({ lat: null, lng: null })
   const [status, setStatus] = useState('')
   const [rec, setRec] = useState({ recording: false })
+  const [uploadOriginal, setUploadOriginal] = useState(false)
   const mediaRecorder = useRef(null)
   const audioChunks = useRef([])
 
@@ -27,7 +28,7 @@ export default function TravelerCapture() {
     if (!f) return
     let chosen = f
     try {
-      if (f.type.startsWith('image/')) {
+      if (f.type.startsWith('image/') && !uploadOriginal) {
         setStatus('Optimizing image…')
         chosen = await resizeImageFile(f, { maxSide: 1600, quality: 0.82 })
       }
@@ -69,7 +70,7 @@ export default function TravelerCapture() {
         form.set('content_type', kind)
         let uploadFile = file
         try {
-          if (file.type?.startsWith('image/')) {
+          if (file.type?.startsWith('image/') && !uploadOriginal) {
             setStatus('Optimizing image…')
             uploadFile = await resizeImageFile(file, { maxSide: 1600, quality: 0.82 })
           }
@@ -105,9 +106,17 @@ export default function TravelerCapture() {
         )}
 
         {kind === 'photo' && (
-          <div className='row'>
-            <input type='file' accept='image/*' capture='environment' onChange={onPickFile} />
-          </div>
+          <>
+            <div className='row'>
+              <input type='file' accept='image/*' capture='environment' onChange={onPickFile} />
+            </div>
+            <div className='row'>
+              <label>
+                <input type='checkbox' checked={uploadOriginal} onChange={e => setUploadOriginal(e.target.checked)} />
+                <span style={{ marginLeft: 6 }}>Upload original (no client-side compression)</span>
+              </label>
+            </div>
+          </>
         )}
 
         {kind === 'audio' && (

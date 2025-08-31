@@ -8,6 +8,10 @@ button:disabled{ opacity:.6; cursor:not-allowed }
 h1,h2,h3{ margin:10px 0 }
 .muted{ color:var(--muted) }
 .error{ color:#ef4444 }
+.health{ position:fixed; top:10px; right:10px; z-index:1000; padding:6px 10px; border-radius:999px; font-size:12px; border:1px solid var(--border); background:#0f1016; color:var(--text) }
+.health.info{ border-color:#3b82f6; color:#bfdbfe }
+.health.success{ border-color:#10b981; color:#bbf7d0 }
+.health.error{ border-color:#ef4444; color:#fecaca }
 .layout{ display:grid; grid-template-columns:1fr 2fr; gap:16px }
 .card{ border:1px solid var(--border); background:var(--card); border-radius:10px; padding:12px; margin-bottom:12px }
 .map-wrap{ border-radius:10px; overflow:hidden; border:1px solid var(--border) }

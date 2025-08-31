@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
@@ -6,6 +6,7 @@ import ReactMarkdown from 'react-markdown'
 import CalendarView from './CalendarView.jsx'
 import PostReactions from './PostReactions.jsx'
 import api from '../lib/api.js'
+import MiniMapModal from './MiniMapModal.jsx'
 
 const createIcon = (color = '#007bff') => {
   return L.divIcon({
@@ -34,6 +35,9 @@ export default function PublicBlogView() {
   const [selectedDate, setSelectedDate] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [miniMap, setMiniMap] = useState(null)
+  const [highlightId, setHighlightId] = useState(null)
+  const itemRefs = useRef(new Map())
 
   useEffect(() => {
     let mounted = true
@@ -71,6 +75,15 @@ export default function PublicBlogView() {
       .map(p => [p.latitude, p.longitude])
   ), [filtered])
 
+  const onMarkerClick = (id) => {
+    const el = itemRefs.current.get(id)
+    if (el && el.scrollIntoView) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      setHighlightId(id)
+      setTimeout(() => setHighlightId(null), 1500)
+    }
+  }
+
   if (loading) return <div className='container'><p>Loading…</p></div>
   if (error) return <div className='container'><p className='error'>{error}</p></div>
   if (!trip) return null
@@ -89,7 +102,7 @@ export default function PublicBlogView() {
                 <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                 {filtered.map(p => (
                   (typeof p.latitude === 'number' && typeof p.longitude === 'number') ? (
-                    <Marker key={p.id} position={[p.latitude, p.longitude]} icon={createIcon('#28a745')}>
+                    <Marker key={p.id} position={[p.latitude, p.longitude]} icon={createIcon('#28a745')} eventHandlers={{ click: () => onMarkerClick(p.id) }}>
                       <Popup>
                         <div style={{maxWidth: 240}}>
                           <strong>Content #{p.id}</strong>
@@ -111,9 +124,14 @@ export default function PublicBlogView() {
 
         <div className='right'>
           {filtered.map(p => (
-            <div key={p.id} className='card'>
+            <div key={p.id} ref={el => el && itemRefs.current.set(p.id, el)} className={`card ${highlightId === p.id ? 'highlight' : ''}`}>
               <div className='muted'>{new Date(p.timestamp).toLocaleString()} • {p.content_date}</div>
               <div className='markdown'><ReactMarkdown>{p.generated_content || ''}</ReactMarkdown></div>
+              {(typeof p.latitude === 'number' && typeof p.longitude === 'number') && (
+                <div className='row'>
+                  <button onClick={() => setMiniMap({ lat: p.latitude, lng: p.longitude })}>View on map</button>
+                </div>
+              )}
               {trip.reactions_enabled && (
                 <PostReactions token={token} contentId={p.id} />
               )}
@@ -122,7 +140,7 @@ export default function PublicBlogView() {
           {filtered.length === 0 && <p className='muted'>No content for selected date.</p>}
         </div>
       </div>
+      {miniMap && <MiniMapModal location={miniMap} onClose={() => setMiniMap(null)} />}
     </div>
   )
 }
-

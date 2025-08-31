@@ -37,4 +37,5 @@ A minimal, end‑to‑end starter for a collaborative travel blogging app. It in
 ## Notes
 - DB defaults to SQLite in the repo directory; use `DATABASE_URL` to change.
 - CORS is enabled for local dev.
+- AI: set `GEMINI_API_KEY` and (optional) `GEMINI_MODEL` (default `gemini-2.5-flash-lite`). If the model isn’t available, the API falls back to a local summary.
 - Formatting/linting are not enforced; see `AGENTS.md` for conventions.

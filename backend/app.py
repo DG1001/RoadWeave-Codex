@@ -45,6 +45,11 @@ def create_app(config_class: type = Config) -> Flask:
         upload_dir = app.config["UPLOAD_FOLDER"]
         return send_from_directory(upload_dir, filename, as_attachment=False)
 
+    @app.get("/api/uploads/thumbs/<path:filename>")
+    def serve_upload_thumb(filename: str):
+        thumbs_dir = os.path.join(app.config["UPLOAD_FOLDER"], app.config["THUMBNAILS_SUBDIR"])
+        return send_from_directory(thumbs_dir, filename, as_attachment=False)
+
     @app.before_request
     def _support_alt_auth_header():
         # Allow X-Auth-Token: Bearer <token> as an alias for Authorization

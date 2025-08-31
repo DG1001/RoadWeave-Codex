@@ -54,13 +54,17 @@ def create_entry(token: str):
         filename = secure_filename(f.filename)
         path = os.path.join(current_app.config["UPLOAD_FOLDER"], filename)
         f.save(path)
-        # Post-process images to reduce size
+        # Post-process images to reduce size and generate thumbnail
         if content_type == "photo":
             processed_path = process_image(path)
             content = processed_path
             # Update filename if extension changed
             if os.path.basename(processed_path) != filename:
                 filename = os.path.basename(processed_path)
+            # Generate thumbnail
+            thumbs_dir = os.path.join(current_app.config["UPLOAD_FOLDER"], current_app.config["THUMBNAILS_SUBDIR"])
+            from ..images import generate_thumbnail
+            generate_thumbnail(processed_path, thumbs_dir)
         else:
             content = path
 

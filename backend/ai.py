@@ -153,7 +153,21 @@ def caption_photo_for_entry(entry_id: int) -> None:
         return
     caption = analyze_photo(e.content) or "Photo"
     img_url = f"/api/uploads/{e.filename}" if e.filename else None
-    body = f"![{caption}]({img_url})\n\n{caption}" if img_url else caption
+    thumb_url = None
+    try:
+        thumbs_subdir = current_app.config.get("THUMBNAILS_SUBDIR", "thumbnails")
+        if e.filename:
+            # Thumbnails keep same basename with .jpg extension
+            base = os.path.splitext(e.filename)[0] + ".jpg"
+            thumb_url = f"/api/uploads/{thumbs_subdir}/{base}"
+    except Exception:
+        thumb_url = None
+    if img_url and thumb_url:
+        body = f"[![{caption}]({thumb_url})]({img_url})\n\n{caption}"
+    elif img_url:
+        body = f"![{caption}]({img_url})\n\n{caption}"
+    else:
+        body = caption
     piece = TripContent(
         trip_id=e.trip_id,
         generated_content=body,

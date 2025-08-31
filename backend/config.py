@@ -11,6 +11,7 @@ class Config:
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(days=30)
 
     UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", os.path.join(os.getcwd(), "uploads"))
+    THUMBNAILS_SUBDIR = os.getenv("THUMBNAILS_SUBDIR", "thumbnails")
     # Upload size limit (in MB). Increase if your reverse proxy allows larger bodies.
     MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "64"))
     MAX_CONTENT_LENGTH = MAX_UPLOAD_MB * 1024 * 1024

@@ -126,7 +126,16 @@ export default function PublicBlogView() {
           {filtered.map(p => (
             <div key={p.id} ref={el => el && itemRefs.current.set(p.id, el)} className={`card ${highlightId === p.id ? 'highlight' : ''}`}>
               <div className='muted'>{new Date(p.timestamp).toLocaleString()} • {p.content_date}</div>
-              <div className='markdown'><ReactMarkdown>{p.generated_content || ''}</ReactMarkdown></div>
+              <div className='markdown'>
+                <ReactMarkdown
+                  components={{
+                    img: ({node, ...props}) => <img loading="lazy" {...props} />,
+                    a: ({node, ...props}) => <a {...props} target="_blank" rel="noopener noreferrer" />
+                  }}
+                >
+                  {p.generated_content || ''}
+                </ReactMarkdown>
+              </div>
               {(typeof p.latitude === 'number' && typeof p.longitude === 'number') && (
                 <div className='row'>
                   <button onClick={() => setMiniMap({ lat: p.latitude, lng: p.longitude })}>View on map</button>

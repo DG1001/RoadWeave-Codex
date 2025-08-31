@@ -38,14 +38,21 @@ export default function CalendarView({ calendarData = {}, selectedDate, onDateSe
 
   return (
     <div>
-      <div className='row' style={{ justifyContent:'space-between' }}>
-        <button onClick={() => setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth()-1, 1))}>
-          ‹ Prev
-        </button>
-        <strong>{monthLabel}</strong>
-        <button onClick={() => setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth()+1, 1))}>
-          Next ›
-        </button>
+      <div className='row' style={{ justifyContent:'space-between', alignItems:'center' }}>
+        <div className='row'>
+          <button onClick={() => setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth()-1, 1))}>‹ Prev</button>
+          <strong style={{ margin: '0 8px' }}>{monthLabel}</strong>
+          <button onClick={() => setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth()+1, 1))}>Next ›</button>
+        </div>
+        <div className='row'>
+          <button onClick={() => {
+            const now = new Date()
+            const today = new Date(now.getFullYear(), now.getMonth(), 1)
+            setMonthCursor(today)
+            const key = now.toISOString().slice(0,10)
+            onDateSelect && onDateSelect(key)
+          }}>Today</button>
+        </div>
       </div>
       <div className='cal-grid'>
         {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => <div key={d} className='cal-head'>{d}</div>)}

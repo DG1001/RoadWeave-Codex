@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Routes, Route, useNavigate } from 'react-router-dom'
 import PublicBlogView from './components/PublicBlogView.jsx'
+import TravelerCapture from './components/TravelerCapture.jsx'
 import AdminApp from './admin/AdminApp.jsx'
 
 function Home() {
@@ -27,6 +28,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/p/:token" element={<PublicBlogView />} />
+      <Route path="/t/:token" element={<TravelerCapture />} />
       <Route path="/admin/*" element={<AdminApp />} />
       <Route path="*" element={<div className='container'><h2>Not found</h2></div>} />
     </Routes>

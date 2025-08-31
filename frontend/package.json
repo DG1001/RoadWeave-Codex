@@ -20,5 +20,9 @@
   "devDependencies": {
     "vite": "^5.0.0"
   }
+  ,
+  "optionalDependencies": {
+    "exif-js": "^2.3.0",
+    "piexifjs": "^1.0.6"
+  }
 }
-

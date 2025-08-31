@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from ..extensions import db
 from ..models import Trip, Traveler, Entry, TripContent, PostReaction
 from ..utils import generate_token
+from ..ai import start_regeneration
 
 
 admin_bp = Blueprint("admin", __name__)
@@ -133,8 +134,8 @@ def delete_trip(trip_id: int):
 @admin_bp.post("/trips/<int:trip_id>/regenerate-blog")
 @jwt_required()
 def regenerate_blog(trip_id: int):
-    # Stub: In production, enqueue background job to call AI and populate TripContent
-    _ = Trip.query.get_or_404(trip_id)
+    Trip.query.get_or_404(trip_id)
+    start_regeneration(trip_id)
     return {"message": "Blog regeneration started", "trip_id": trip_id}
 
 
@@ -200,4 +201,3 @@ def update_entry_disabled(entry_id: int):
     e.disabled = bool(disabled)
     db.session.commit()
     return {"id": e.id, "disabled": e.disabled}
-
